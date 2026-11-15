@@ -1,4 +1,4 @@
-# Solid State Lab
+# Solid State Visualizer
 
 Laboratorio web interattivo di fisica dello stato solido: cristallografia, diffrazione e teoria delle bande.
 HTML + CSS + JavaScript vanilla; Three.js, Chart.js e MathJax caricati da CDN. Nessun build, nessun npm.
