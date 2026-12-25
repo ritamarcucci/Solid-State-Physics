@@ -214,6 +214,36 @@
       ctx.strokeStyle = 'rgba(154,167,196,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
       ctx.fillStyle = 'rgba(154,167,196,.7)'; ctx.font = '11px JetBrains Mono, monospace';
       ctx.fillText('−π/a', pad.l - 6, h - pad.b + 16); ctx.fillText('Γ', X(0) - 3, h - pad.b + 16); ctx.fillText('π/a', w - pad.r - 24, h - pad.b + 16);
+    },
+    phon(ctx, w, h, t, hot) {
+      // in alto: catena di atomi con un'onda che si propaga; in basso: dispersione ω(k) acustica e ottica
+      const n = 15, cy = h * .26, dx = (w - 60) / (n - 1), kap = .38;
+      const ph = i => Math.sin(i * kap * Math.PI - t * 2.2);
+      ctx.strokeStyle = 'rgba(148,160,187,.35)'; ctx.lineWidth = 1.4; ctx.beginPath();
+      for (let i = 0; i < n; i++) { const x = 30 + i * dx + dx * .32 * ph(i); i ? ctx.lineTo(x, cy) : ctx.moveTo(x, cy); } ctx.stroke();
+      for (let i = 0; i < n; i++) {
+        const x = 30 + i * dx + dx * .32 * ph(i), heavy = i % 2;
+        glow(ctx, x, cy, heavy ? 22 : 16, heavy ? '255,143,163' : '120,240,230', .35);
+        ctx.fillStyle = heavy ? 'rgb(255,170,190)' : 'rgb(150,240,230)';
+        ctx.beginPath(); ctx.arc(x, cy, heavy ? 7 : 5, 0, 7); ctx.fill();
+      }
+      const pad = { l: 30, r: 30, t: h * .46, b: 30 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b;
+      const X = k => pad.l + (k + 1) / 2 * W, Y = f => pad.t + H - f * H;
+      const M1 = 1, M2 = 2.4, S = 1 / M1 + 1 / M2, om = (k, s) => {
+        const q = Math.sqrt(Math.max(S * S - 4 * Math.pow(Math.sin(k * Math.PI / 2), 2) / (M1 * M2), 0));
+        return Math.sqrt(S + s * q) / Math.sqrt(2 * S);
+      };
+      [[-1, '79,209,197'], [1, '255,143,163']].forEach(([s, rgb]) => {
+        const path = () => { ctx.beginPath(); for (let i = 0; i <= 120; i++) { const k = -1 + i / 60, v = om(k, s); i ? ctx.lineTo(X(k), Y(v)) : ctx.moveTo(X(k), Y(v)); } };
+        ctx.save(); ctx.strokeStyle = `rgba(${rgb},.35)`; ctx.lineWidth = 8; ctx.filter = 'blur(6px)'; path(); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 2.6; path(); ctx.stroke();
+      });
+      // il punto che scorre su entrambi i rami = modo eccitato
+      const kk = Math.sin(t * .6) * .95;
+      [[-1, '190,255,250'], [1, '255,220,230']].forEach(([s, c]) => { glow(ctx, X(kk), Y(om(kk, s)), 14, c, .7); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(kk), Y(om(kk, s)), 3.4, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = 'rgba(154,167,196,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.l, pad.t - 4); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+      ctx.fillStyle = 'rgba(154,167,196,.7)'; ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillText('−π/a', pad.l - 6, h - pad.b + 16); ctx.fillText('π/a', w - pad.r - 24, h - pad.b + 16);
     }
   };
   home.querySelectorAll('.art-canvas').forEach(cv => {

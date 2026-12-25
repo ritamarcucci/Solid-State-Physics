@@ -25,7 +25,7 @@
 
   <!-- Foglio di stile del progetto (percorso relativo: index.html deve stare
        nella radice del sito, accanto alle cartelle css/ e js/) -->
-  <link rel="stylesheet" href="css/style.css?v=9" onerror="window.__loadErrors.push('css/style.css?v=9')">
+  <link rel="stylesheet" href="css/style.css?v=16" onerror="window.__loadErrors.push('css/style.css?v=16')">
 
   <!-- Registro degli errori di caricamento (mostrato a schermo da uno script in fondo) -->
   <script>window.__loadErrors = [];</script>
@@ -65,14 +65,15 @@
           onerror="window.__loadErrors.push('Chart.js (unpkg)')"></script>
 
   <!-- Codice dell'app: "defer" mantiene l'ordine physics → visuals → main -->
-  <script defer src="js/i18n.js?v=9"></script>
-  <script defer src="js/i18n-static.js?v=9"></script>
-  <script defer src="js/i18n-dyn.js?v=9"></script>
-  <script defer src="js/i18n-more.js?v=9"></script>
-  <script defer src="js/physics.js?v=9" onerror="window.__loadErrors.push('js/physics.js?v=9')"></script>
-  <script defer src="js/visuals.js?v=9" onerror="window.__loadErrors.push('js/visuals.js?v=9')"></script>
-  <script defer src="js/main.js?v=9" onerror="window.__loadErrors.push('js/main.js?v=9')"></script>
-  <script defer src="js/home-fx.js?v=9" onerror="window.__loadErrors.push('js/home-fx.js?v=9')"></script>
+  <script defer src="js/i18n.js?v=16"></script>
+  <script defer src="js/i18n-static.js?v=16"></script>
+  <script defer src="js/i18n-dyn.js?v=16"></script>
+  <script defer src="js/i18n-more.js?v=16"></script>
+  <script defer src="js/i18n-ph.js?v=16"></script>
+  <script defer src="js/physics.js?v=16" onerror="window.__loadErrors.push('js/physics.js?v=16')"></script>
+  <script defer src="js/visuals.js?v=16" onerror="window.__loadErrors.push('js/visuals.js?v=16')"></script>
+  <script defer src="js/main.js?v=16" onerror="window.__loadErrors.push('js/main.js?v=16')"></script>
+  <script defer src="js/home-fx.js?v=16" onerror="window.__loadErrors.push('js/home-fx.js?v=16')"></script>
 </head>
 <body>
 
@@ -87,7 +88,7 @@
   <section class="hero">
     <canvas id="hero-lattice" aria-hidden="true"></canvas>
     <header class="home-head">
-      <p class="pill"><b></b> 7 strumenti interattivi · equazioni reali</p>
+      <p class="pill"><b></b> 9 strumenti interattivi · equazioni reali</p>
       <h1>Guarda dentro <span class="accent">la materia.</span></h1>
       <p class="lead">Dal reticolo cristallino alla struttura a bande: un laboratorio virtuale costruito su costanti tabulate di materiali veri, non su animazioni di facciata.</p>
       <div class="cta"><button type="button" class="btn-cta" id="btn-explore">Esplora i moduli →</button></div>
@@ -96,15 +97,15 @@
   </section>
 
   <div class="stats">
-    <div class="stat"><b class="grad" data-to="2">0</b><span>Moduli</span></div>
-    <div class="stat"><b class="grad" data-to="7">0</b><span>Strumenti</span></div>
-    <div class="stat"><b class="grad" data-to="5">0</b><span>Reticoli cristallini</span></div>
+    <div class="stat"><b class="grad" data-to="3">0</b><span>Moduli</span></div>
+    <div class="stat"><b class="grad" data-to="9">0</b><span>Strumenti</span></div>
+    <div class="stat"><b class="grad" data-to="18">0</b><span>Reticoli cristallini</span></div>
     <div class="stat"><b class="grad" data-to="0">0</b><span>Build · npm · server</span></div>
   </div>
 
   <div class="modules" id="home-modules">
     <div class="s-head reveal">
-      <span class="eyebrow">Due percorsi</span>
+      <span class="eyebrow">Tre percorsi</span>
       <h2>Dalla simmetria all'<span class="grad">energia.</span></h2>
       <p>Ogni modulo è un viaggio guidato: ruoti, digiti un valore o sposti uno slider, e la fisica risponde in tempo reale.</p>
     </div>
@@ -131,6 +132,19 @@
         <h2>Teoria delle Bande</h2>
         <p>Dall'elettrone quasi libero al tight binding, fino al trucco dello pseudopotenziale.</p>
         <ul class="card-tools"><li>Kronig-Penney</li><li>Tight binding 1D</li><li>Pseudopotenziale</li></ul>
+        <span class="card-cta">Entra nel modulo →</span>
+      </div>
+    </button>
+
+    <button type="button" class="module-card" data-module="phon">
+      <div class="card-art" aria-hidden="true">
+        <canvas class="art-canvas" data-art="phon"></canvas><span class="art-chip">ω(k) · acustico e ottico · Debye</span>
+      </div>
+      <div class="card-body">
+        <span class="card-index">Modulo 3</span>
+        <h2>Fononi</h2>
+        <p>Vibrazioni del reticolo: dispersione di una catena di atomi, rami acustico e ottico, calore specifico.</p>
+        <ul class="card-tools"><li>Catena e dispersione</li><li>Calore specifico di Debye</li></ul>
         <span class="card-cta">Entra nel modulo →</span>
       </div>
     </button>
@@ -174,13 +188,44 @@
           <select id="lat-mat"></select>
           <label for="lat-struct">Reticolo</label>
           <select id="lat-struct">
-            <option value="sc">Cubico semplice (SC)</option>
-            <option value="bcc">Cubico a corpo centrato (BCC)</option>
-            <option value="fcc">Cubico a facce centrate (FCC)</option>
-            <option value="diamond">Diamante</option>
-            <option value="zincblende">Blenda di zinco</option>
+            <optgroup label="Cubici">
+              <option value="sc">Cubico semplice (SC)</option>
+              <option value="bcc">Cubico a corpo centrato (BCC)</option>
+              <option value="fcc">Cubico a facce centrate (FCC)</option>
+              <option value="diamond">Diamante</option>
+              <option value="zincblende">Blenda di zinco (ZnS, GaAs)</option>
+              <option value="rocksalt">Salgemma (NaCl)</option>
+              <option value="cscl">Cloruro di cesio (CsCl)</option>
+            </optgroup>
+            <optgroup label="Tetragonali">
+              <option value="tP">Tetragonale semplice (P)</option>
+              <option value="tI">Tetragonale a corpo centrato (I)</option>
+            </optgroup>
+            <optgroup label="Ortorombici">
+              <option value="oP">Ortorombico semplice (P)</option>
+              <option value="oC">Ortorombico a basi centrate (C)</option>
+              <option value="oI">Ortorombico a corpo centrato (I)</option>
+              <option value="oF">Ortorombico a facce centrate (F)</option>
+            </optgroup>
+            <optgroup label="Esagonale e romboedrico">
+              <option value="hP">Esagonale semplice</option>
+              <option value="hcp">Esagonale compatto (hcp)</option>
+              <option value="hR">Romboedrico (trigonale)</option>
+            </optgroup>
+            <optgroup label="Monoclini e triclino">
+              <option value="mP">Monoclino semplice (P)</option>
+              <option value="mC">Monoclino a basi centrate (C)</option>
+              <option value="aP">Triclino (P)</option>
+            </optgroup>
           </select>
           <p class="hint" id="lat-struct-hint"></p>
+        </div>
+        <div class="ctrl-group" id="lat-params">
+          <div class="param-row"><label for="lat-ba">Rapporto b/a <output id="lat-ba-out"></output></label><input type="range" id="lat-ba" min="60" max="250" value="125"></div>
+          <div class="param-row"><label for="lat-ca">Rapporto c/a <output id="lat-ca-out"></output></label><input type="range" id="lat-ca" min="60" max="300" value="140"></div>
+          <div class="param-row"><label for="lat-al">Angolo α <output id="lat-al-out"></output></label><input type="range" id="lat-al" min="40" max="115" value="90"></div>
+          <div class="param-row"><label for="lat-be">Angolo β <output id="lat-be-out"></output></label><input type="range" id="lat-be" min="40" max="115" value="90"></div>
+          <div class="param-row"><label for="lat-ga">Angolo γ <output id="lat-ga-out"></output></label><input type="range" id="lat-ga" min="40" max="115" value="90"></div>
         </div>
         <div class="ctrl-group">
           <label for="lat-r">Raggio atomico <output id="lat-r-out"></output></label>
@@ -436,6 +481,73 @@
       </div>
     </section>
 
+
+    <!-- ===================== 3.1 CATENA DI ATOMI E FONONI ===================== -->
+    <section class="tool" id="tool-phchain" data-tool="phchain" data-module="phon">
+      <div class="viz-pane">
+        <div class="viz-head"><h3>Catena di atomi: dispersione dei fononi</h3><span class="badge" id="ph-badge">—</span></div>
+        <div class="ph-stack">
+          <div class="chart-host grow"><canvas id="ph-disp"></canvas></div>
+          <figure class="panel ph-anim-panel">
+            <figcaption>Vibrazione della catena <span>· spostamenti amplificati</span></figcaption>
+            <div class="canvas-host"><canvas id="ph-anim"></canvas></div>
+          </figure>
+        </div>
+      </div>
+      <div class="ctrl-pane">
+        <div class="ctrl-group">
+          <label for="ph-chain">Catena</label>
+          <select id="ph-chain">
+            <option value="mono">Monoatomica (una massa)</option>
+            <option value="di">Biatomica (due masse)</option>
+          </select>
+          <label for="ph-branch" id="ph-branch-label">Ramo mostrato nell'animazione</label>
+          <select id="ph-branch">
+            <option value="ac">Acustico</option>
+            <option value="op">Ottico</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label for="ph-m1">Massa $M_1$ <output id="ph-m1-out"></output></label>
+          <input type="range" id="ph-m1" min="10" max="2000" value="280">
+          <div id="ph-m2-wrap">
+            <label for="ph-m2">Massa $M_2$ <output id="ph-m2-out"></output></label>
+            <input type="range" id="ph-m2" min="10" max="2000" value="700">
+          </div>
+          <label for="ph-C">Costante elastica $C$ <output id="ph-C-out"></output></label>
+          <input type="range" id="ph-C" min="50" max="2000" value="400">
+          <label for="ph-a">Passo reticolare $a$ <output id="ph-a-out"></output></label>
+          <input type="range" id="ph-a" min="200" max="800" value="500">
+          <label for="ph-k">Vettore d'onda $k$ <output id="ph-k-out"></output></label>
+          <input type="range" id="ph-k" min="-100" max="100" value="45">
+          <label class="check"><input type="checkbox" id="ph-play" checked> Animazione</label>
+        </div>
+        <div class="readout" id="ph-readout"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 3.2 CALORE SPECIFICO: DEBYE ===================== -->
+    <section class="tool" id="tool-debye" data-tool="debye" data-module="phon">
+      <div class="viz-pane">
+        <div class="viz-head"><h3>Calore specifico reticolare: Debye ed Einstein</h3><span class="badge" id="db-badge">—</span></div>
+        <div class="chart-row">
+          <div class="chart-host"><canvas id="db-cv"></canvas></div>
+          <div class="chart-host"><canvas id="db-dos"></canvas></div>
+        </div>
+      </div>
+      <div class="ctrl-pane">
+        <div class="ctrl-group">
+          <label for="db-mat">Materiale (imposta $\Theta_D$)</label>
+          <select id="db-mat"></select>
+          <label for="db-theta">Temperatura di Debye $\Theta_D$ <output id="db-theta-out"></output></label>
+          <input type="range" id="db-theta" min="50" max="2500" value="343">
+          <label for="db-T">Temperatura $T$ <output id="db-T-out"></output></label>
+          <input type="range" id="db-T" min="1" max="1500" value="300">
+        </div>
+        <div class="readout" id="db-readout"></div>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -478,6 +590,23 @@
             </ul>
             <p>Il valore 0.740 è il massimo per sfere uguali (congettura di Keplero, dimostrata da Hales). Il raggio tabulato si riferisce alla coordinazione 12: nei BCC differisce di qualche per cento da quello di contatto (correzione di Goldschmidt).</p>
           </div>
+      </section>
+      <section class="theory-sec">
+        <h4>I 14 reticoli di Bravais</h4>
+        <div class="info-body">
+          <p>Ogni reticolo ha una cella con tre lunghezze $a,b,c$ e tre angoli $\alpha,\beta,\gamma$. La simmetria impone vincoli su questi parametri e divide i reticoli in 7 sistemi cristallini; con i centramenti (P semplice, I corpo centrato, F facce centrate, C basi centrate) si ottengono 14 reticoli.</p>
+          <ul>
+            <li>Cubico: $a=b=c$, angoli di $90^\circ$ (SC, BCC, FCC).</li>
+            <li>Tetragonale: $a=b\ne c$, angoli di $90^\circ$ (P, I).</li>
+            <li>Ortorombico: $a\ne b\ne c$, angoli di $90^\circ$ (P, C, I, F).</li>
+            <li>Esagonale: $a=b\ne c$, $\gamma=120^\circ$.</li>
+            <li>Romboedrico (trigonale): $a=b=c$, $\alpha=\beta=\gamma\ne90^\circ$.</li>
+            <li>Monoclino: $a\ne b\ne c$, un angolo $\beta\ne90^\circ$ (P, C).</li>
+            <li>Triclino: nessun vincolo.</li>
+          </ul>
+          <p>Il reticolo esagonale compatto (hcp) non è un reticolo di Bravais: è un reticolo esagonale con base di due atomi, in $(0,0,0)$ e $(\tfrac13,\tfrac23,\tfrac12)$. Lo stesso vale per diamante, blenda, NaCl e CsCl, che sono reticoli cubici con una base. Con le sfere di raggio massimo $r=d_{min}/2$ il fattore di impacchettamento è $\mathrm{APF}=N\tfrac43\pi r^3/V_{cella}$ e per hcp con $c/a=\sqrt{8/3}\approx1.633$ vale $0.740$, come FCC.</p>
+          <p>Nelle strutture a due specie (NaCl, CsCl, blenda) ogni specie ha il proprio colore: atomi uguali hanno sempre lo stesso colore, ovunque siano nella cella.</p>
+        </div>
       </section>
     </div>
     <div class="theory-src" data-tool="ewald">
@@ -621,6 +750,63 @@
           </div>
       </section>
     </div>
+    <div class="theory-src" data-tool="phchain">
+      <section class="theory-sec">
+        <h4>Equazione del moto e relazione di dispersione</h4>
+        <div class="info-body">
+          <p>Gli atomi, di massa $M$, sono legati ai primi vicini da molle di costante $C$ e spostati di $u_n$ dalla posizione di equilibrio $na$. Per l'atomo $n$:</p>
+          <p>$$M\ddot u_n = C\,(u_{n+1}+u_{n-1}-2u_n)$$</p>
+          <p>Si cerca un'onda $u_n = u\,e^{i(kna-\omega t)}$ e si ottiene:</p>
+          <p>$$\omega(k) = 2\sqrt{\frac{C}{M}}\,\left|\sin\frac{ka}{2}\right|$$</p>
+          <p>La curva è periodica in $k$ di $2\pi/a$: basta la prima zona di Brillouin, $-\pi/a&lt;k\le\pi/a$. Per $k\to0$ è lineare, $\omega=v_s k$ con $v_s=a\sqrt{C/M}$ (la velocità del suono), e ai bordi di zona $\omega$ è massima e la velocità di gruppo $v_g=d\omega/dk$ si annulla (onda stazionaria).</p>
+        </div>
+      </section>
+      <section class="theory-sec">
+        <h4>Catena biatomica: rami acustico e ottico</h4>
+        <div class="info-body">
+          <p>Con due atomi per cella, di masse $M_1$ e $M_2$ e cella lunga $a$, ci sono due equazioni accoppiate. Le soluzioni sono due rami:</p>
+          <p>$$\omega_\pm^2 = C\left(\frac1{M_1}+\frac1{M_2}\right)\pm C\sqrt{\left(\frac1{M_1}+\frac1{M_2}\right)^2-\frac{4\sin^2(ka/2)}{M_1M_2}}$$</p>
+          <ul>
+            <li>Ramo acustico ($-$): $\omega\to0$ per $k\to0$, i due atomi della cella si muovono in fase, come in un'onda sonora. Al bordo di zona vale $\sqrt{2C/M_{pesante}}$.</li>
+            <li>Ramo ottico ($+$): $\omega(0)=\sqrt{2C(1/M_1+1/M_2)}$, i due atomi si muovono in opposizione di fase (il centro di massa resta fermo). Se sono ioni di carica opposta l'onda genera un dipolo oscillante e interagisce con la luce infrarossa. Al bordo di zona vale $\sqrt{2C/M_{leggero}}$.</li>
+          </ul>
+          <p>Tra i due rami si apre una gap in frequenza, tanto più larga quanto più le masse sono diverse: per $M_1=M_2$ si chiude e si ritrova la catena monoatomica ripiegata.</p>
+        </div>
+      </section>
+      <section class="theory-sec">
+        <h4>Quantizzazione: i fononi</h4>
+        <div class="info-body">
+          <p>Ogni modo normale $(k,\text{ramo})$ è un oscillatore armonico con energie $E=\hbar\omega\,(n+\tfrac12)$. Il quanto di eccitazione, di energia $\hbar\omega(k)$ e quasi-impulso $\hbar k$, è il fonone. Con $N$ celle e $r$ atomi per cella ci sono $3rN$ modi in 3D: 3 rami acustici e $3r-3$ ottici.</p>
+        </div>
+      </section>
+    </div>
+    <div class="theory-src" data-tool="debye">
+      <section class="theory-sec">
+        <h4>Calore specifico reticolare</h4>
+        <div class="info-body">
+          <p>L'energia termica del reticolo è la somma sui modi, ciascuno popolato da bosoni (Bose-Einstein):</p>
+          <p>$$U=\sum_{k,s}\hbar\omega_{k,s}\left(\bar n_{k,s}+\tfrac12\right),\qquad \bar n=\frac1{e^{\hbar\omega/k_BT}-1},\qquad C_V=\frac{\partial U}{\partial T}$$</p>
+          <p>Ad alta temperatura ogni modo contribuisce $k_B$ e si ritrova la legge di Dulong-Petit, $C_V=3Nk_B$ ($\approx 24.9$ J mol$^{-1}$K$^{-1}$), indipendente dal materiale. A bassa temperatura il valore sperimentale tende invece a zero: il calore specifico classico è sbagliato.</p>
+        </div>
+      </section>
+      <section class="theory-sec">
+        <h4>Modello di Einstein</h4>
+        <div class="info-body">
+          <p>Tutti i $3N$ oscillatori hanno la stessa frequenza $\omega_E$, con $\Theta_E=\hbar\omega_E/k_B$:</p>
+          <p>$$\frac{C_V}{3Nk_B}=\left(\frac{\Theta_E}{T}\right)^2\frac{e^{\Theta_E/T}}{\left(e^{\Theta_E/T}-1\right)^2}$$</p>
+          <p>Spiega la caduta a bassa $T$, ma esponenziale ($\propto e^{-\Theta_E/T}$): troppo rapida rispetto ai dati, che seguono una legge di potenza.</p>
+        </div>
+      </section>
+      <section class="theory-sec">
+        <h4>Modello di Debye</h4>
+        <div class="info-body">
+          <p>Si sostituisce la dispersione vera con $\omega=v_sk$ fino a una frequenza di taglio $\omega_D$, scelta in modo da avere esattamente $3N$ modi. La densità degli stati è quadratica, $g(\omega)=9N\omega^2/\omega_D^3$, e $\Theta_D=\hbar\omega_D/k_B$:</p>
+          <p>$$\frac{C_V}{3Nk_B}=3\left(\frac{T}{\Theta_D}\right)^3\int_0^{\Theta_D/T}\frac{x^4e^x}{(e^x-1)^2}\,dx$$</p>
+          <p>Per $T\ll\Theta_D$ l'integrale tende a $4\pi^4/15$ e si ottiene la legge di Debye $C_V=\tfrac{12\pi^4}{5}Nk_B\,(T/\Theta_D)^3$, confermata dagli esperimenti: sono eccitati solo i fononi acustici di bassa energia, con $\hbar\omega\lesssim k_BT$. Per $T\gg\Theta_D$ tende a Dulong-Petit.</p>
+          <p>$\Theta_D$ è la scala di temperatura del materiale: alta per i legami rigidi e gli atomi leggeri (diamante, Be), bassa per quelli molli e pesanti (Bi, Au).</p>
+        </div>
+      </section>
+    </div>
 </div>
 
 <!-- =====================================================================
@@ -714,9 +900,9 @@
   window.addEventListener('load', function () {
     var errs = window.__loadErrors.slice();
     // "const Physics" non crea una proprietà di window: si usa typeof
-    if (typeof Physics === 'undefined' && errs.indexOf('js/physics.js?v=9') < 0) errs.push('js/physics.js (errore di esecuzione)');
-    if (typeof Visuals === 'undefined' && errs.indexOf('js/visuals.js?v=9') < 0) errs.push('js/visuals.js (errore di esecuzione)');
-    if (!window.__appStarted && errs.indexOf('js/main.js?v=9') < 0) errs.push('js/main.js (non avviato)');
+    if (typeof Physics === 'undefined' && errs.indexOf('js/physics.js?v=16') < 0) errs.push('js/physics.js (errore di esecuzione)');
+    if (typeof Visuals === 'undefined' && errs.indexOf('js/visuals.js?v=16') < 0) errs.push('js/visuals.js (errore di esecuzione)');
+    if (!window.__appStarted && errs.indexOf('js/main.js?v=16') < 0) errs.push('js/main.js (non avviato)');
     if (!errs.length) return;
     var box = document.getElementById('load-errors');
     box.innerHTML = '<button type="button" aria-label="Chiudi" onclick="this.parentNode.style.display=\'none\'" ' +

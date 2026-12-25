@@ -179,13 +179,17 @@ const Physics = (() => {
   function supports(tool, key) {
     const m = MATERIALS[key];
     switch (tool) {
-      case 'lattice': case 'ewald': case 'powder':
+      case 'lattice':
+        return CUBIC.includes(m.structure) || m.structure === 'hcp' || ({ rhombohedral: 'struttura A7 (due atomi con parametro u)', honeycomb: 'reticolo 2D a nido d\'ape' }[m.structure] || 'reticolo non disponibile');
+      case 'ewald': case 'powder':
         return CUBIC.includes(m.structure) || ({ hcp: 'reticolo esagonale', rhombohedral: 'reticolo romboedrico (non cubico)', honeycomb: 'reticolo 2D a nido d\'ape' }[m.structure] || 'reticolo non cubico');
       case 'kp': case 'tb':
         return m.structure === 'rhombohedral' || m.structure === 'honeycomb' ? 'non è un cristallo 1D: usa Bande reali 3D' : true;
       case 'pseudo':
         return m.structure === 'rhombohedral' || m.structure === 'honeycomb' || key === 'Be'
           ? 'senza parametri di empty core: usa Bande reali 3D' : true;
+      case 'debye':
+        return m.thetaD ? true : 'temperatura di Debye non definita';
       case 'bands3d':
         return true;   // sempre disponibili: dove mancano dati tabulati si usa un modello approssimato (segnalato a schermo)
       default: return true;
@@ -259,6 +263,119 @@ const Physics = (() => {
     const Vcell = a * a * a;
     const Vatoms = s.N * (4 / 3) * Math.PI * r * r * r;
     return { N: s.N, Vcell, Vatoms, apf: Vatoms / Vcell, rTouch, apfIdeal: s.apfIdeal };
+  }
+
+  /* ---------------------------------------------------------------------------
+   *  Reticoli generali (costruttore di reticoli): i 14 reticoli di Bravais più
+   *  alcune strutture con base (hcp, NaCl, CsCl, diamante, blenda).
+   *  La cella è descritta da (b/a, c/a, α, β, γ); le posizioni sono frazionarie.
+   * ------------------------------------------------------------------------- */
+  const CENTER = {
+    P: [[0, 0, 0]], I: [[0, 0, 0], [.5, .5, .5]], C: [[0, 0, 0], [.5, .5, 0]],
+    F: [[0, 0, 0], [.5, .5, 0], [.5, 0, .5], [0, .5, .5]]
+  };
+  const lat = (sys, label, dirs, motif, center, def) => ({
+    sys, label, dirs,
+    basis: CENTER[center].flatMap(t => motif.map(([p, s]) => ({ p: p.map((v, i) => (v + t[i]) % 1), s }))),
+    def: Object.assign({ ba: 1, ca: 1, al: 90, be: 90, ga: 90 }, def || {})
+  });
+  const M0 = [[[0, 0, 0], 0]];
+  const LATTICES = {
+    sc:   lat('cubic', 'Cubico semplice (SC)', '⟨100⟩ (spigoli)', M0, 'P'),
+    bcc:  lat('cubic', 'Cubico a corpo centrato (BCC)', '⟨111⟩ (diagonali di corpo)', M0, 'I'),
+    fcc:  lat('cubic', 'Cubico a facce centrate (FCC)', '⟨110⟩ (diagonali di faccia)', M0, 'F'),
+    diamond: lat('cubic', 'Diamante', '⟨111⟩ (legami tetraedrici)', [[[0, 0, 0], 0], [[.25, .25, .25], 0]], 'F'),
+    zincblende: lat('cubic', 'Blenda di zinco (due specie)', '⟨111⟩ (legami tetraedrici)', [[[0, 0, 0], 0], [[.25, .25, .25], 1]], 'F'),
+    rocksalt: lat('cubic', 'Salgemma NaCl (due specie)', '⟨100⟩ (legami catione–anione)', [[[0, 0, 0], 0], [[.5, 0, 0], 1]], 'F'),
+    cscl: lat('cubic', 'Cloruro di cesio CsCl (due specie)', '⟨111⟩ (diagonali di corpo)', [[[0, 0, 0], 0], [[.5, .5, .5], 1]], 'P'),
+    tP:   lat('tetragonal', 'Tetragonale semplice (P)', 'lungo a e c', M0, 'P', { ca: 1.4 }),
+    tI:   lat('tetragonal', 'Tetragonale a corpo centrato (I)', 'diagonali di corpo', M0, 'I', { ca: 1.4 }),
+    oP:   lat('orthorhombic', 'Ortorombico semplice (P)', 'lungo gli assi', M0, 'P', { ba: 1.25, ca: 1.6 }),
+    oC:   lat('orthorhombic', 'Ortorombico a basi centrate (C)', 'diagonali della base', M0, 'C', { ba: 1.25, ca: 1.6 }),
+    oI:   lat('orthorhombic', 'Ortorombico a corpo centrato (I)', 'diagonali di corpo', M0, 'I', { ba: 1.25, ca: 1.6 }),
+    oF:   lat('orthorhombic', 'Ortorombico a facce centrate (F)', 'diagonali di faccia', M0, 'F', { ba: 1.25, ca: 1.6 }),
+    hP:   lat('hexagonal', 'Esagonale semplice', 'nel piano e lungo c', M0, 'P', { ca: 1.4, ga: 120 }),
+    hcp:  lat('hexagonal', 'Esagonale compatto (hcp, base a due atomi)', 'nel piano e a ±c/2', [[[0, 0, 0], 0], [[1 / 3, 2 / 3, .5], 0]], 'P', { ca: Math.sqrt(8 / 3), ga: 120 }),
+    hR:   lat('rhombohedral', 'Romboedrico (trigonale)', 'lungo i tre assi', M0, 'P', { al: 70 }),
+    mP:   lat('monoclinic', 'Monoclino semplice (P)', 'lungo gli assi', M0, 'P', { ba: 1.2, ca: 1.5, be: 105 }),
+    mC:   lat('monoclinic', 'Monoclino a basi centrate (C)', 'diagonali della base', M0, 'C', { ba: 1.2, ca: 1.5, be: 105 }),
+    aP:   lat('triclinic', 'Triclino (P)', 'lungo gli assi', M0, 'P', { ba: 1.15, ca: 1.35, al: 80, be: 95, ga: 105 })
+  };
+  const LAT_SYSTEMS = {
+    cubic: { label: 'Cubico', free: [] }, tetragonal: { label: 'Tetragonale', free: ['ca'] },
+    orthorhombic: { label: 'Ortorombico', free: ['ba', 'ca'] }, hexagonal: { label: 'Esagonale', free: ['ca'] },
+    rhombohedral: { label: 'Romboedrico', free: ['al'] }, monoclinic: { label: 'Monoclino', free: ['ba', 'ca', 'be'] },
+    triclinic: { label: 'Triclino', free: ['ba', 'ca', 'al', 'be', 'ga'] }
+  };
+
+  /** Vettori di cella (in unità di a) da (b/a, c/a, α, β, γ); i parametri non liberi del sistema sono fissati. */
+  function latticeVectors(sys, q) {
+    const free = LAT_SYSTEMS[sys].free, d = r => r * Math.PI / 180;
+    let ba = free.includes('ba') ? q.ba : 1, ca = free.includes('ca') ? q.ca : 1;
+    let al = free.includes('al') ? q.al : 90, be = free.includes('be') ? q.be : 90, ga = free.includes('ga') ? q.ga : 90;
+    if (sys === 'hexagonal') ga = 120;
+    if (sys === 'rhombohedral') be = ga = al;
+    const cg = Math.cos(d(ga)), sg = Math.sin(d(ga)), cb = Math.cos(d(be)), ca_ = Math.cos(d(al));
+    const cy = (ca_ - cb * cg) / sg, cz2 = 1 - cb * cb - cy * cy;
+    const A = [1, 0, 0], B = [ba * cg, ba * sg, 0], C = [ca * cb, ca * cy, ca * Math.sqrt(Math.max(cz2, 1e-4))];
+    const vol = Math.abs(A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0]));
+    return { A, B, C, vol, ba, ca, al, be, ga, valid: cz2 > 1e-4 };
+  }
+
+  /** Cella convenzionale completa: siti da disegnare (con le copie su facce/spigoli),
+   *  distanza minima, raggio di contatto e segmenti tra primi vicini (in unità di a). */
+  function buildLattice(key, q) {
+    const L = LATTICES[key], V = latticeVectors(L.sys, q);
+    const cart = f => [0, 1, 2].map(k => f[0] * V.A[k] + f[1] * V.B[k] + f[2] * V.C[k]);
+    const sites = [], seen = new Set();
+    for (const t of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]]) {
+      for (const b of L.basis) {
+        const f = b.p.map((v, i) => v + t[i]);
+        if (f.some(v => v > 1 + 1e-9)) continue;
+        const id = f.map(v => v.toFixed(5)).join() + '|' + b.s;
+        if (seen.has(id)) continue;
+        seen.add(id); sites.push({ f, p: cart(f), s: b.s });
+      }
+    }
+    let dmin = Infinity;
+    for (const b1 of L.basis) for (const b2 of L.basis) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) {
+      const p = cart(b1.p), r = cart(b2.p.map((v, n) => v + [i, j, k][n]));
+      const d = Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]);
+      if (d > 1e-6) dmin = Math.min(dmin, d);
+    }
+    const rods = [];
+    for (let i = 0; i < sites.length; i++) for (let j = i + 1; j < sites.length; j++) {
+      const p = sites[i].p, r = sites[j].p;
+      if (Math.abs(Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]) - dmin) < 1e-5) rods.push([p, r]);
+    }
+    const corners = [];
+    for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) corners.push(cart([x, y, z]));
+    return { key, spec: L, V, sites, dmin, touch: dmin / 2, N: L.basis.length, rods, corners,
+             apfIdeal: L.basis.length * (4 / 3) * Math.PI * Math.pow(dmin / 2, 3) / V.vol };
+  }
+  /** APF per raggio r [Å] con costante a [Å]. */
+  function latticePacking(cell, a, r) {
+    const Vcell = a * a * a * cell.V.vol, Vatoms = cell.N * (4 / 3) * Math.PI * r * r * r;
+    return { N: cell.N, Vcell, Vatoms, apf: Vatoms / Vcell, apfIdeal: cell.apfIdeal };
+  }
+
+  /* ---------------------------------------------------------------------------
+   *  Fononi: calore specifico di Debye ed Einstein (in unità di 3Nk_B)
+   * ------------------------------------------------------------------------- */
+  /** C_V/(3Nk_B) di Debye a t = T/Θ_D (Simpson sull'integrale di x⁴eˣ/(eˣ−1)²). */
+  function debyeCv(t) {
+    if (t <= 0) return 0;
+    const xD = 1 / t, n = 400, h = xD / n;
+    const g = x => x < 1e-6 ? x * x : (x > 600 ? 0 : x ** 4 * Math.exp(x) / Math.pow(Math.expm1(x), 2));
+    let sum = g(0) + g(xD);
+    for (let i = 1; i < n; i++) sum += g(i * h) * (i % 2 ? 4 : 2);
+    return 3 * Math.pow(t, 3) * sum * h / 3;
+  }
+  /** C_V/(3Nk_B) di Einstein con x = Θ_E/T. */
+  function einsteinCv(x) {
+    if (x > 300) return 0;
+    if (x < 1e-6) return 1;
+    return x * x * Math.exp(x) / Math.pow(Math.expm1(x), 2);
   }
 
   /** Fattore di forma atomico f(s) (Cromer-Mann) di un elemento, s = sinθ/λ. Per s=0 → ≈ Z. */
@@ -1576,7 +1693,7 @@ const Physics = (() => {
   }
 
   return {
-    CONST, WAVELENGTHS, STRUCTURES, ELEMENTS, MATERIALS, MATERIAL_GROUPS, PSEUDO_ATOMS, EPM,
+    CONST, WAVELENGTHS, debyeCv, einsteinCv, STRUCTURES, LATTICES, LAT_SYSTEMS, latticeVectors, buildLattice, latticePacking, ELEMENTS, MATERIALS, MATERIAL_GROUPS, PSEUDO_ATOMS, EPM,
     supports, nearestNeighbor,
     cellSites, closePackedSegments, packing, formFactor, formFactorEl, geomStructureFactor,
     structureFactor, isExtinct, multiplicity,

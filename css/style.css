@@ -779,3 +779,25 @@ mjx-container[display="true"] { margin: .4em 0 !important; overflow-x: auto; ove
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* parametri di cella del costruttore di reticoli */
+.param-row[hidden], #lat-params[hidden] { display: none !important; }
+.param-row + .param-row { margin-top: 10px; }
+.readout .warn { color: var(--danger); }
+
+/* modulo 3: fononi */
+.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .cards { grid-template-columns: 1fr; } }
+.module-card:nth-child(3) { --c: var(--ok); animation-delay: .24s; }
+.ph-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.ph-stack .chart-host.grow { flex: 1 1 0; min-height: 200px; }
+.ph-anim-panel { flex: 0 0 clamp(150px, 26vh, 210px); min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.ph-anim-panel .canvas-host { flex: 1; }
+@media (max-width: 768px) {
+  #tool-phchain .viz-pane, #tool-debye .viz-pane { height: auto; overflow: visible; }
+  #tool-phchain .ph-stack { flex: none; }
+  #tool-phchain .ph-stack .chart-host.grow { flex: none; height: 320px; }
+  #tool-phchain .ph-anim-panel { flex: none; height: 200px; }
+  #tool-debye .chart-row { flex: none; grid-template-rows: repeat(2, 300px); }
+}

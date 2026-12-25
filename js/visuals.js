@@ -192,39 +192,54 @@ const Visuals = (() => {
         new THREE.Plane(new THREE.Vector3(0, 1, 0), 1), new THREE.Plane(new THREE.Vector3(0, -1, 0), 1),
         new THREE.Plane(new THREE.Vector3(0, 0, 1), 1), new THREE.Plane(new THREE.Vector3(0, 0, -1), 1)
       ];
-      this.mats = {
-        corner: new THREE.MeshStandardMaterial({ color: COLORS['accent-2'], roughness: .35, metalness: .15, transparent: true, opacity: .9 }),
-        face: new THREE.MeshStandardMaterial({ color: COLORS['accent-3'], roughness: .35, metalness: .15, transparent: true, opacity: .9 }),
-        body: new THREE.MeshStandardMaterial({ color: COLORS.accent, roughness: .35, metalness: .15, transparent: true, opacity: .9 })
-      };
+      // un colore per specie chimica: atomi uguali = stesso colore, ovunque stiano nella cella
+      this.mats = [COLORS['accent-2'], COLORS['accent-3']].map(c =>
+        new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .15, transparent: true, opacity: .9 }));
       this.rodMat = new THREE.MeshBasicMaterial({ color: 0xfff27a });
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)),
-        new THREE.LineBasicMaterial({ color: COLORS['line-2'] }));
-      this.scene.add(edges);
+      this.edges = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLORS['line-2'] }));
+      this.scene.add(this.edges);
       this.atoms = []; this.rods = new THREE.Group(); this.scene.add(this.rods);
-      this.t = 0;
+      this.t = 0; this.k = 2;
       this.onFrame = () => {           // leggera "pulsazione" delle direzioni compatte
         this.t += 0.05;
         if (this.rods.visible) this.rodMat.color.setHSL(0.15, 1, 0.6 + 0.12 * Math.sin(this.t));
       };
     }
-    setStructure(structure) {
+    /** Costruisce la cella generale: la scena è scalata in modo che stia in [-1,1]³,
+     *  l'asse c (z cristallografico) è verticale. */
+    setCell(cell) {
       for (const m of this.atoms) this.cell.remove(m);
-      this.atoms = Physics.cellSites(structure).map(s => {
-        const m = new THREE.Mesh(this.sphereGeo, this.mats[s.kind]);
-        m.position.set(...s.p.map(v => 2 * v - 1));
-        this.cell.add(m);
-        return m;
+      const mp = p => [p[0], p[2], -p[1]];
+      const box = new THREE.Box3();
+      cell.corners.forEach(c => box.expandByPoint(new THREE.Vector3(...mp(c))));
+      const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+      this.k = 2 / Math.max(size.x, size.y, size.z);
+      const pos = p => { const q = mp(p); return [(q[0] - ctr.x) * this.k, (q[1] - ctr.y) * this.k, (q[2] - ctr.z) * this.k]; };
+      this.atoms = cell.sites.map(s => {
+        const m = new THREE.Mesh(this.sphereGeo, this.mats[s.s]);
+        m.position.set(...pos(s.p)); this.cell.add(m); return m;
       });
       this.rods.clear();
-      for (const [p, q] of Physics.closePackedSegments(structure)) {
-        this.rods.add(rod(p.map(v => 2 * v - 1), q.map(v => 2 * v - 1), 0.022, this.rodMat));
+      for (const [p, q] of cell.rods) this.rods.add(rod(pos(p), pos(q), 0.022, this.rodMat));
+      // spigoli del parallelepipedo e piani di taglio sulle sue sei facce
+      const c = cell.corners.map(pos), idx = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+      this.edges.geometry.dispose();
+      this.edges.geometry = new THREE.BufferGeometry().setFromPoints(idx.flatMap(([i, j]) => [new THREE.Vector3(...c[i]), new THREE.Vector3(...c[j])]));
+      const V = e => new THREE.Vector3(...e), O = V(c[0]);
+      const ea = V(c[4]).sub(O), eb = V(c[2]).sub(O), ec = V(c[1]).sub(O);   // spigoli a, b, c in scena (x,y,z cristallo → mp)
+      const faces = [[eb, ec, ea], [ec, ea, eb], [ea, eb, ec]];
+      this.clipPlanes = [];
+      for (const [u, v, w] of faces) {
+        const n = new THREE.Vector3().crossVectors(u, v).normalize();
+        if (n.dot(w) < 0) n.negate();
+        this.clipPlanes.push(new THREE.Plane(n.clone(), -n.dot(O)), new THREE.Plane(n.clone().negate(), n.dot(O.clone().add(w))));
       }
+      this.cellExtent = Math.max(size.x, size.y, size.z) * this.k;
     }
     setRadius(rOverA, locked, clip) {
-      const s = 2 * rOverA;
+      const s = this.k * rOverA;
       for (const m of this.atoms) m.scale.setScalar(Math.max(s, 1e-3));
-      for (const mat of Object.values(this.mats)) {
+      for (const mat of this.mats) {
         mat.clippingPlanes = clip ? this.clipPlanes : null;
         mat.opacity = locked ? 0.55 : 0.9;     // a contatto le sfere diventano traslucide per vedere le direzioni
         mat.needsUpdate = true;

@@ -187,6 +187,13 @@ const MODULES = {
       { id: 'pseudo', label: 'Il trucco del nucleo', desc: 'Pseudopotenziale' },
       { id: 'bands3d', label: 'Bande reali 3D', desc: 'Si, Ge, GaAs, Al, Be, Bi, grafene: L, Γ, X, W, K' }
     ]
+  },
+  phon: {
+    eyebrow: 'Modulo 3', title: 'Fononi e Vibrazioni Reticolari',
+    tools: [
+      { id: 'phchain', label: 'Catena di atomi', desc: 'Dispersione, rami acustico e ottico' },
+      { id: 'debye', label: 'Calore specifico', desc: 'Modelli di Einstein e Debye' }
+    ]
   }
 };
 const state = { module: null, tool: null };
@@ -473,24 +480,33 @@ const Tools = {};
  *  1.1 Costruttore di reticoli
  * --------------------------------------------------------------------------- */
 Tools.lattice = {
+  PARAMS: { ba: 'b/a', ca: 'c/a', al: 'α', be: 'β', ga: 'γ' },
+  isAng: k => k === 'al' || k === 'be' || k === 'ga',
   init() {
     materialSelect($('lat-mat'), 'lattice', 'Cu');
     this.view = new Visuals.LatticeView($('lat-3d'));
-    this.structure = null;
+    this.cell = null; this.q = {};
 
     const update = rafThrottle(() => this.update());
     // campo numerico del raggio in Å (lo slider va da 0 al raggio di contatto)
-    const rTouch = () => Physics.STRUCTURES[$('lat-struct').value].touch * M()[$('lat-mat').value].a;
     this.readR = bindRange('lat-r', v => v / 1000, () => '', update,
-      { display: raw => ({ text: (raw / 1000 * rTouch()).toFixed(3), unit: 'Å' }) });
-    $('lat-mat').addEventListener('change', () => { $('lat-struct').value = M()[$('lat-mat').value].structure; this.rebuild(); });
-    $('lat-struct').addEventListener('change', () => this.rebuild());
+      { display: raw => ({ text: (raw / 1000 * this.rTouch()).toFixed(3), unit: 'Å' }) });
+    // parametri di cella: ogni slider ha anche il campo numerico
+    this.readP = {};
+    for (const k of Object.keys(this.PARAMS)) {
+      const ang = this.isAng(k);
+      this.readP[k] = bindRange('lat-' + k, v => ang ? v : v / 100, v => ang ? `${v.toFixed(1)} °` : v.toFixed(2),
+        () => { this.q[k] = this.readP[k](); this.rebuildCell(); update(); });
+    }
+    $('lat-mat').addEventListener('change', () => { $('lat-struct').value = M()[$('lat-mat').value].structure; this.rebuild(true); });
+    $('lat-struct').addEventListener('change', () => this.rebuild(true));
     $('lat-clip').addEventListener('change', update);
     $('lat-btn-touch').addEventListener('click', () => this.animateTo(1));
     $('lat-struct').value = M()[$('lat-mat').value].structure;
-    this.rebuild();
+    this.rebuild(true);
   },
   views() { return [this.view]; },
+  rTouch() { return (this.cell ? this.cell.touch : 0.5) * M()[$('lat-mat').value].a; },
 
   /** Animazione dolce dello slider verso la frazione f del raggio di contatto. */
   animateTo(f) {
@@ -503,50 +519,75 @@ Tools.lattice = {
     requestAnimationFrame(step);
   },
 
-  rebuild() {
-    const s = $('lat-struct').value, mat = M()[$('lat-mat').value];
-    this.view.setStructure(s);
+  /** Nuovo reticolo o nuovo materiale: parametri di cella riportati ai valori tipici. */
+  rebuild(reset) {
+    const s = $('lat-struct').value, mat = M()[$('lat-mat').value], L = Physics.LATTICES[s];
+    if (reset) {
+      const d = L.def;
+      this.q = { ba: d.ba, ca: d.ca, al: d.al, be: d.be, ga: d.ga };
+      if (s === 'hcp' && mat.structure === 'hcp') this.q.ca = mat.c / mat.a;     // c/a reale del materiale
+      for (const k of Object.keys(this.PARAMS)) $('lat-' + k).value = Math.round(this.q[k] * (this.isAng(k) ? 1 : 100));
+    }
+    const free = Physics.LAT_SYSTEMS[L.sys].free;
+    for (const k of Object.keys(this.PARAMS)) $('lat-' + k).closest('.param-row').hidden = !free.includes(k);
+    $('lat-params').hidden = !free.length;
+    this.rebuildCell();
     $('lat-struct-hint').textContent = s === mat.structure
       ? `Struttura reale del ${mat.name.toLowerCase()}.`
-      : `Struttura ipotetica: il ${mat.name.toLowerCase()} reale è ${mat.structure.toUpperCase()}. La costante a resta quella sperimentale.`;
+      : `Struttura ipotetica: il ${mat.name.toLowerCase()} reale è ${Physics.LATTICES[mat.structure] ? Physics.LATTICES[mat.structure].label : mat.structure}. La costante a resta quella sperimentale.`;
     this.update();
   },
 
+  rebuildCell() {
+    const s = $('lat-struct').value;
+    this.cell = Physics.buildLattice(s, this.q);
+    this.view.setCell(this.cell);
+    for (const k of Object.keys(this.PARAMS)) $('lat-' + k)._syncNum && $('lat-' + k)._syncNum();
+    $('lat-r')._syncNum();
+  },
+
   update() {
-    const s = $('lat-struct').value, S = Physics.STRUCTURES[s], mat = M()[$('lat-mat').value];
-    const a = mat.a, rTouch = S.touch * a;
+    const s = $('lat-struct').value, L = Physics.LATTICES[s], mat = M()[$('lat-mat').value], cell = this.cell;
+    const a = mat.a, rTouch = cell.touch * a;
     let f = this.readR();
     // "blocco" sul contatto: lo slider non può andare oltre la tangenza (fine corsa);
     // entro lo 0.3% si aggancia esattamente al valore ideale
     const locked = f >= 0.997;
     if (locked) f = 1;
     const r = f * rTouch;
-    const P = Physics.packing(s, a, r);
+    const P = Physics.latticePacking(cell, a, r);
     this.view.setRadius(r / a, locked, $('lat-clip').checked);
     $('lat-r-out').textContent = `${fmt(r, 3)} Å`;
     $('lat-r')._syncNum();          // il raggio in Å dipende anche da materiale e reticolo
 
     const badge = $('lat-badge');
-    badge.textContent = locked ? `Contatto · APF = ${fmt(P.apfIdeal, 3)} · ${S.dirs}` : `${S.label}`;
+    badge.textContent = locked ? `Contatto · APF = ${fmt(P.apfIdeal, 3)} · ${L.dirs}` : `${L.label}`;
     badge.className = 'badge' + (locked ? ' hot' : '');
     $('lat-hud').innerHTML = `APF = <b>${fmt(P.apf, 4)}</b>${locked ? ' <span style="color:var(--accent)">● bloccato</span>' : ''}`;
 
+    const V = cell.V, sys = Physics.LAT_SYSTEMS[L.sys].label;
     const tabDiff = 100 * (mat.rMetal - rTouch) / rTouch;
+    const cellRow = `a = ${fmt(a, 3)} · b = ${fmt(a * V.ba, 3)} · c = ${fmt(a * V.ca, 3)} Å`;
+    const angRow = `α = ${fmt(V.al, 1)}° · β = ${fmt(V.be, 1)}° · γ = ${fmt(V.ga, 1)}°`;
     $('lat-readout').innerHTML = `
-      <div class="row"><span>a (${mat.name})</span><b>${fmt(a, 4)} Å</b></div>
+      <div class="row"><span>Sistema cristallino</span><b>${sys}</b></div>
+      <div class="row"><span>${cellRow}</span></div>
+      <div class="row"><span>${angRow}</span></div>
+      ${V.valid ? '' : '<div class="row"><span class="warn">Angoli incompatibili: cella degenere</span></div>'}
       <div class="row"><span>N atomi / cella</span><b>${P.N}</b></div>
       <div class="row"><span>r attuale</span><b>${fmt(r, 3)} Å</b></div>
       <div class="row"><span>r di contatto</span><b>${fmt(rTouch, 3)} Å</b></div>
       <div class="row"><span>r tabulato (${mat.group === 'semi' ? 'covalente' : 'CN 12'})</span><b>${fmt(mat.rMetal, 3)} Å</b></div>
       <div class="row"><span>  scarto tab./contatto</span><span>${tabDiff >= 0 ? '+' : ''}${fmt(tabDiff, 1)} %</span></div>
       <hr>
-      <div class="row"><span>V cella = a³</span><b>${fmt(P.Vcell, 3)} Å³</b></div>
+      <div class="row"><span>V cella</span><b>${fmt(P.Vcell, 3)} Å³</b></div>
       <div class="row"><span>V sfere = N·4πr³/3</span><b>${fmt(P.Vatoms, 3)} Å³</b></div>
       <div class="meter"><span style="width:${100 * P.apf / 0.7405}%"></span></div>
       <div class="row"><span>APF</span><b class="${locked ? 'hl' : ''}">${fmt(P.apf, 4)}</b></div>
-      <div class="row"><span>APF ideale ${s.toUpperCase()}</span><span>${fmt(P.apfIdeal, 4)}</span></div>
-      ${locked ? `<hr><span class="ok">Sfere tangenti lungo ${S.dirs}: evidenziate in giallo.</span>` : ''}`;
+      <div class="row"><span>APF ideale ${s}</span><span>${fmt(P.apfIdeal, 4)}</span></div>
+      ${locked ? `<hr><span class="ok">Sfere tangenti lungo ${L.dirs}: evidenziate in giallo.</span>` : ''}`;
   }
+
 };
 
 /* -----------------------------------------------------------------------------
@@ -1535,6 +1576,250 @@ Tools.bands3d = {
         ${Object.keys(P.VA).length ? `<div class="row"><span>fattori V_A (Ry)</span><span>${Object.entries(P.VA).map(([q, v]) => `V${q}=${v}`).join(' ')}</span></div>` : ''}
         <div class="row"><span>onde piane / tempo</span><span>${r.nG} / ${fmt(r.ms, 0)} ms</span></div>`;
     }
+  }
+};
+
+/* -----------------------------------------------------------------------------
+ *  3.1 Catena di atomi: fononi
+ *  Monoatomica: ω = 2√(C/M)|sin(ka/2)|.  Biatomica (cella a, masse M1 e M2):
+ *  ω±² = C(1/M1+1/M2) ± C√[(1/M1+1/M2)² − 4 sin²(ka/2)/(M1 M2)].
+ * --------------------------------------------------------------------------- */
+const AMU = 1.66053907e-27;
+Tools.phchain = {
+  init() {
+    this.m1 = bindRange('ph-m1', v => v / 10, v => `${v.toFixed(1)} u`, () => this.update());
+    this.m2 = bindRange('ph-m2', v => v / 10, v => `${v.toFixed(1)} u`, () => this.update());
+    this.C = bindRange('ph-C', v => v / 10, v => `${v.toFixed(1)} N/m`, () => this.update());
+    this.a = bindRange('ph-a', v => v / 100, v => `${v.toFixed(2)} Å`, () => this.update());
+    this.k = bindRange('ph-k', v => v / 100, v => `${v.toFixed(2)} π/a`, () => this.update());
+    $('ph-chain').addEventListener('change', () => this.update());
+    $('ph-branch').addEventListener('change', () => this.update());
+    $('ph-play').addEventListener('change', () => { this.t0 = performance.now() - (this.t || 0) * 1000; this.loop(); });
+    this.chart = Visuals.makeChart($('ph-disp'), { xTitle: 'k (π/a)', yTitle: 'ν (THz)', x: { min: -1, max: 1, ticks: { stepSize: 0.5 } }, y: { min: 0 } });
+    this.t = 0; this.t0 = performance.now();
+    new ResizeObserver(() => this.draw()).observe($('ph-anim').parentElement);
+    this.update();
+    this.loop();
+  },
+  views() { return []; },
+  onShow() { this.t0 = performance.now() - this.t * 1000; this.loop(); },
+
+  /** ν [THz] dei due rami in κ = k a/π; la catena monoatomica ha un solo ramo. */
+  freqs(kappa) {
+    const di = $('ph-chain').value === 'di', C = this.C(), M1 = this.m1() * AMU, M2 = this.m2() * AMU;
+    const s2 = Math.pow(Math.sin(kappa * Math.PI / 2), 2), f = w2 => Math.sqrt(Math.max(w2, 0)) / (2 * Math.PI) / 1e12;
+    if (!di) return { ac: f(4 * C / M1 * s2), op: null };
+    const S = C * (1 / M1 + 1 / M2), D = Math.sqrt(Math.max(S * S - 4 * C * C * s2 / (M1 * M2), 0));
+    return { ac: f(S - D), op: f(S + D) };
+  },
+
+  update() {
+    const di = $('ph-chain').value === 'di';
+    $('ph-m2-wrap').classList.toggle('hidden', !di);
+    $('ph-branch').closest('.ctrl-group').querySelector('#ph-branch-label').classList.toggle('hidden', !di);
+    $('ph-branch').classList.toggle('hidden', !di);
+    if (!di) $('ph-branch').value = 'ac';
+    const C = Visuals.COLORS, n = 201, kap = this.k();
+    const ks = Array.from({ length: n }, (_, i) => -1 + 2 * i / (n - 1));
+    const F = ks.map(k => this.freqs(k));
+    const Cn = this.C(), M1 = this.m1() * AMU, M2 = this.m2() * AMU, a = this.a() * 1e-10;
+    // velocità del suono (k → 0): mono a√(C/M); biatomica a√(C/(2(M1+M2)))
+    const vs = di ? a * Math.sqrt(Cn / (2 * (M1 + M2))) : a * Math.sqrt(Cn / M1);
+    const fcur = this.freqs(kap), br = $('ph-branch').value === 'op' && di ? 'op' : 'ac', fk = fcur[br];
+    const ds = [Visuals.line(ks.map((k, i) => ({ x: k, y: F[i].ac })), C.accent, { label: di ? 'ramo acustico' : 'ν(k)', width: 2.6 })];
+    if (di) ds.push(Visuals.line(ks.map((k, i) => ({ x: k, y: F[i].op })), C['accent-3'], { label: 'ramo ottico', width: 2.6 }));
+    ds.push(Visuals.line([-1, 1].map(k => ({ x: k, y: Math.abs(k) * Math.PI / a * vs / (2 * Math.PI) / 1e12 * (a / Math.PI) * Math.PI / 1 })).map(p => ({ x: p.x, y: p.y })), 'rgba(148,160,187,.5)', { label: 'ν = v_s·k/2π', dash: [4, 4], width: 1.2 }));
+    // la retta del suono è ν = vs·k/(2π) con k = κπ/a → ν = vs·κ/(2a)
+    ds[ds.length - 1].data = [-1, 0, 1].map(k => ({ x: k, y: Math.abs(k) * vs / (2 * a) / 1e12 }));
+    this.chart.data.datasets = ds;
+    const top = Math.max(...F.map(f => f.op ?? f.ac)) * 1.15;
+    this.chart.options.scales.y.max = top; this.fmaxAll = top / 1.15;
+    const acMax = Math.max(...F.map(f => f.ac)), opMin = di ? Math.min(...F.map(f => f.op)) : null;
+    this.chart.options.plugins.overlays = {
+      vLines: [{ x: -1, color: 'rgba(148,160,187,.3)', dash: [2, 4] }, { x: 1, color: 'rgba(148,160,187,.3)', dash: [2, 4], label: 'π/a' }, { x: kap, color: 'rgba(255,181,71,.5)', dash: [3, 3] }],
+      markers: [{ x: kap, y: fk, color: C.accent, label: `${fk.toFixed(2)} THz`, below: br === 'op' }],
+      yRanges: di && opMin - acMax > 0.01 ? [{ from: acMax, to: opMin, color: 'rgba(255,107,129,.10)', label: `gap ${(opMin - acMax).toFixed(2)} THz`, labelColor: C.danger }] : []
+    };
+    this.chart.$fmtX = x => `k = ${x.toFixed(3)} π/a`; this.chart.$fmtY = y => `ν = ${y.toFixed(3)} THz`;
+    this.chart.update('none');
+
+    // ampiezze relative dei due atomi della cella (autovettore)
+    this.ampl = this.eigen(kap, br);
+    this.fvis = fk;
+    const eps = 1e-3, g = (this.freqs(kap + eps)[br] - this.freqs(kap - eps)[br]) / (2 * eps);     // THz per (π/a)
+    const vg = g * 1e12 * 2 * Math.PI / (Math.PI / a);       // dω/dk in m/s
+    $('ph-badge').textContent = di ? 'catena biatomica' : 'catena monoatomica'; $('ph-badge').className = 'badge hot';
+    const rows = [
+      ['v_s (k → 0)', `${fmt(vs, 0)} m/s`],
+      ['ν (k attuale)', `${fmt(fk, 3)} THz · ${fmt(fk * 4.1357, 2)} meV`],
+      ['v_g = dω/dk', `${fmt(vg, 0)} m/s`]
+    ];
+    let extra;
+    if (!di) extra = `<div class="row"><span>ν massima = (1/π)√(C/M)</span><b>${fmt(acMax, 3)} THz</b></div>`;
+    else {
+      const gap = opMin - acMax;
+      extra = `<div class="row"><span>ν acustico al bordo</span><b>${fmt(acMax, 3)} THz</b></div>
+        <div class="row"><span>ν ottico a k = 0</span><b>${fmt(Math.max(...F.map(f => f.op)), 3)} THz</b></div>
+        <div class="row"><span>ν ottico al bordo</span><b>${fmt(opMin, 3)} THz</b></div>
+        <div class="row"><span>gap in frequenza</span><b class="hl">${fmt(Math.max(gap, 0), 3)} THz</b></div>
+        <hr><div class="row"><span>V/U (rapporto tra le ampiezze)</span><b>${fmt(this.ampl.ratio, 2)}</b></div>
+        <span>${this.ampl.ratio > 0 ? 'I due atomi della cella si muovono in fase: moto acustico.' : 'I due atomi della cella si muovono in opposizione di fase: moto ottico.'}</span>`;
+    }
+    $('ph-readout').innerHTML = rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('') + `<hr>` + extra +
+      `<hr><span>${di ? 'Con due atomi per cella la zona di Brillouin si dimezza: il ramo ottico nasce dal ripiegamento della catena monoatomica.' : 'Un atomo per cella: un solo ramo, acustico. A k = π/a gli atomi vicini oscillano in opposizione e la velocità di gruppo si annulla.'}</span>`;
+    this.draw();
+  },
+
+  /** Autovettore (U, V) del modo scelto in κ; ratio = V/U reale (la fase relativa è 0 o π nei punti simmetrici, altrimenti si usa la parte reale). */
+  eigen(kap, br) {
+    const di = $('ph-chain').value === 'di';
+    if (!di) return { U: [1, 0], V: [1, 0], ratio: 1 };
+    const C = this.C(), M1 = this.m1() * AMU, M2 = this.m2() * AMU, th = kap * Math.PI;
+    const w = 2 * Math.PI * 1e12 * this.freqs(kap)[br], w2 = w * w;
+    // eq. 1: (2C − M1ω²)U = C(1+e^{−iθ})V ;  eq. 2: C(1+e^{iθ})U = (2C − M2ω²)V
+    const e1 = [C * (1 + Math.cos(th)), -C * Math.sin(th)], n1 = 2 * C - M1 * w2;
+    const e2 = [C * (1 + Math.cos(th)), C * Math.sin(th)], n2 = 2 * C - M2 * w2;
+    // (U, V) ∝ (e1, n1)  oppure  (n2, e2): si sceglie la coppia con modulo maggiore
+    let U, V;
+    if (Math.hypot(Math.hypot(...e1), n1) >= Math.hypot(n2, Math.hypot(...e2))) { U = e1; V = [n1, 0]; } else { U = [n2, 0]; V = e2; }
+    const nrm = Math.max(Math.hypot(...U), Math.hypot(...V)) || 1;
+    U = U.map(x => x / nrm); V = V.map(x => x / nrm);
+    const mu = Math.hypot(...U), mv = Math.hypot(...V);
+    const dot = U[0] * V[0] + U[1] * V[1];
+    return { U, V, ratio: mu > 1e-9 ? Math.sign(dot || 1) * mv / mu : 99 };
+  },
+
+  /** Animazione: in alto gli atomi spostati lungo la catena, in basso u_n in funzione di n. */
+  draw() {
+    const cv = $('ph-anim');
+    if (!cv || !this.ampl) return;
+    const host = cv.parentElement, w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext('2d'), C = Visuals.COLORS;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const di = $('ph-chain').value === 'di', kap = this.k();
+    const cells = di ? 9 : 18, per = di ? 2 : 1, N = cells * per;
+    const pad = 22, dx = (w - 2 * pad) / (N - 0.5), x0 = pad + dx / 4;
+    const cy1 = h * 0.28, cy2 = h * 0.70, amp = 0.22 * dx;
+    // fase visiva: la velocità relativa dei modi è conservata (ν max ↔ 3 rad/s)
+    const fmax = Math.max(this.fvis, 1e-6), phase = 3 * (this.fvis / Math.max(this.fmaxAll || fmax, 1e-6)) * this.t;
+    const A = this.ampl;
+    const disp = i => {
+      const cell = Math.floor(i / per), s = i % per, th = kap * Math.PI * cell - phase;
+      const v = s === 0 ? A.U : A.V;            // [re, im] dell'ampiezza complessa
+      return amp * (v[0] * Math.cos(th) - v[1] * Math.sin(th));
+    };
+    const pos = i => x0 + i * dx + disp(i);
+    // molle
+    ctx.strokeStyle = 'rgba(148,160,187,.5)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < N - 1; i++) { ctx.beginPath(); ctx.moveTo(pos(i), cy1); ctx.lineTo(pos(i + 1), cy1); ctx.stroke(); }
+    // posizioni di equilibrio
+    ctx.strokeStyle = 'rgba(148,160,187,.25)'; ctx.setLineDash([2, 3]);
+    for (let i = 0; i < N; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * dx, cy1 - 24); ctx.lineTo(x0 + i * dx, cy1 + 24); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const R1 = Math.min(dx * 0.2, 13), R2 = di ? Math.min(R1 * Math.cbrt(this.m2() / this.m1()), dx * 0.3, 18) : R1;
+    const col = i => (di && i % 2) ? C['accent-3'] : C['accent-2'];      // un colore per specie
+    for (let i = 0; i < N; i++) {
+      const r = (di && i % 2) ? R2 : R1;
+      ctx.fillStyle = col(i); ctx.beginPath(); ctx.arc(pos(i), cy1, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // u_n in funzione di n
+    ctx.strokeStyle = 'rgba(148,160,187,.3)'; ctx.beginPath(); ctx.moveTo(pad, cy2); ctx.lineTo(w - pad, cy2); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) { const y = cy2 - disp(i) / amp * h * 0.1; i ? ctx.lineTo(x0 + i * dx, y) : ctx.moveTo(x0 + i * dx, y); }
+    ctx.strokeStyle = 'rgba(255,181,71,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    for (let i = 0; i < N; i++) {
+      ctx.fillStyle = col(i); ctx.beginPath(); ctx.arc(x0 + i * dx, cy2 - disp(i) / amp * h * 0.1, 3.6, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(154,167,196,.75)'; ctx.font = '11px JetBrains Mono, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(I18N.t('u_n (spostamento)'), pad, cy2 - h * 0.17);
+  },
+  loop() {
+    if (this.running) return;
+    this.running = true;
+    const step = now => {
+      if (state.tool !== 'phchain') { this.running = false; return; }
+      if ($('ph-play').checked) { this.t = (now - this.t0) / 1000; this.draw(); }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+};
+
+/* -----------------------------------------------------------------------------
+ *  3.2 Calore specifico: Debye ed Einstein
+ * --------------------------------------------------------------------------- */
+Tools.debye = {
+  init() {
+    materialSelect($('db-mat'), 'debye', 'Cu');
+    this.theta = bindRange('db-theta', v => v, v => `${Math.round(v)} K`, () => this.update());
+    this.T = bindRange('db-T', v => v, v => `${Math.round(v)} K`, () => this.update());
+    $('db-mat').addEventListener('change', () => { $('db-theta').value = M()[$('db-mat').value].thetaD; this.update(); });
+    $('db-theta').value = M()[$('db-mat').value].thetaD;
+    this.cv = Visuals.makeChart($('db-cv'), { xTitle: 'T (K)', yTitle: 'C_V / 3Nk_B', x: { min: 0 }, y: { min: 0, max: 1.1 } });
+    this.dos = Visuals.makeChart($('db-dos'), { xTitle: 'ν (THz)', yTitle: 'g(ν) (1/THz)', x: { min: 0 }, y: { min: 0 } });
+    this.update();
+  },
+  views() { return []; },
+  update() {
+    const C = Visuals.COLORS, th = this.theta(), T = this.T(), mat = M()[$('db-mat').value];
+    const thE = 0.75 * th, tmax = Math.max(300, Math.ceil(1.6 * th / 100) * 100);
+    const n = 160, Ts = Array.from({ length: n + 1 }, (_, i) => 0.5 + (tmax - 0.5) * i / n);
+    const deb = Ts.map(t => ({ x: t, y: Physics.debyeCv(t / th) }));
+    const ein = Ts.map(t => ({ x: t, y: Physics.einsteinCv(thE / t) }));
+    const t3 = Ts.filter(t => t <= 0.22 * th).map(t => ({ x: t, y: 77.93 * Math.pow(t / th, 3) }));
+    const fD = Physics.debyeCv(T / th), fE = Physics.einsteinCv(thE / T);
+    this.cv.data.datasets = [
+      Visuals.line(deb, C.accent, { label: 'Debye', width: 2.8 }),
+      Visuals.line(ein, C['accent-3'], { label: `Einstein (Θ_E = 0.75 Θ_D)`, dash: [6, 4], width: 2 }),
+      Visuals.line(t3, 'rgba(255,181,71,.8)', { label: 'legge T³', dash: [2, 3], width: 1.6 })
+    ];
+    this.cv.options.scales.x.max = tmax;
+    this.cv.options.plugins.overlays = {
+      hLines: [{ y: 1, color: 'rgba(148,160,187,.5)', dash: [4, 4], label: 'Dulong-Petit' }],
+      vLines: [{ x: th, color: 'rgba(157,140,255,.5)', dash: [3, 4], label: 'Θ_D' }],
+      markers: [{ x: Math.min(T, tmax), y: fD, color: C.accent, label: `${fD.toFixed(2)}`, below: true }]
+    };
+    this.cv.$fmtX = x => `T = ${x.toFixed(0)} K`; this.cv.$fmtY = y => `C_V/3Nk = ${y.toFixed(3)}`;
+    this.cv.update('none');
+
+    // densità degli stati di Debye, g(ν)=3ν²/ν_D³ (normalizzata a 1 fino a ν_D), e fononi eccitati g·n
+    const nuD = 20.8366 * th / 1000, nuE = 20.8366 * thE / 1000;       // ν = k_B Θ/h: 20.84 THz per 1000 K
+    const kTh = T * 0.0208366;
+    const nuMax = nuD * 1.25, nu = Array.from({ length: 161 }, (_, i) => nuMax * i / 160);
+    const g = v => v <= nuD ? 3 * v * v / Math.pow(nuD, 3) : 0;
+    const nBE = v => v < 1e-9 ? 0 : 1 / Math.expm1(Math.min(v / kTh, 600));
+    this.dos.data.datasets = [
+      Visuals.line(nu.map(v => ({ x: v, y: g(v) })), C.accent, { label: 'g(ν) di Debye', width: 2.4, fill: true, fillColor: 'rgba(79,209,197,.10)' }),
+      Visuals.line(nu.map(v => ({ x: v, y: g(v) * Math.min(nBE(v), 50) })), C.danger, { label: `modi eccitati g·n(ν, T)`, width: 2 })
+    ];
+    this.dos.options.scales.x.max = nuMax;
+    this.dos.options.scales.y.max = Math.max(3 / nuD * 1.1, 0.01);
+    this.dos.options.plugins.overlays = {
+      vLines: [{ x: nuD, color: 'rgba(157,140,255,.6)', dash: [3, 4], label: 'ν_D' }, { x: nuE, color: C['accent-3'], dash: [3, 4], label: 'ν_E' }, { x: Math.min(kTh, nuMax), color: 'rgba(255,181,71,.6)', dash: [2, 3], label: 'k_BT/h' }]
+    };
+    this.dos.$fmtX = x => `ν = ${x.toFixed(2)} THz`; this.dos.$fmtY = y => `g = ${y.toFixed(4)} /THz`;
+    this.dos.update('none');
+
+    const R = 8.314462618;
+    $('db-badge').textContent = `T/Θ_D = ${fmt(T / th, 3)}`; $('db-badge').className = 'badge hot';
+    $('db-readout').innerHTML = `
+      <div class="row"><span>Materiale</span><b>${mat.name}</b></div>
+      <div class="row"><span>Θ_D</span><b>${fmt(th, 0)} K</b></div>
+      <div class="row"><span>ν_D = k_BΘ_D/h</span><b>${fmt(nuD, 2)} THz</b></div>
+      <div class="row"><span>Θ_E = 0.75 Θ_D</span><span>${fmt(thE, 0)} K</span></div>
+      <hr>
+      <div class="row"><span>T</span><b>${fmt(T, 0)} K</b></div>
+      <div class="row"><span>C_V Debye / 3Nk_B</span><b class="hl">${fmt(fD, 4)}</b></div>
+      <div class="row"><span>C_V Debye</span><b>${fmt(3 * R * fD, 2)} J/(mol·K)</b></div>
+      <div class="row"><span>C_V Einstein</span><span>${fmt(3 * R * fE, 2)} J/(mol·K)</span></div>
+      <div class="row"><span>Dulong-Petit 3R</span><span>${fmt(3 * R, 2)} J/(mol·K)</span></div>
+      ${T < th / 10 ? `<div class="row"><span>legge T³: 1944·(T/Θ_D)³</span><span>${fmt(1944 * Math.pow(T / th, 3), 3)} J/(mol·K)</span></div>` : ''}
+      <hr><span>${T / th < 0.1 ? 'Regime di bassa temperatura: C_V ∝ T³, contano solo i fononi acustici con ħω ≲ k_BT.' : T / th > 1 ? 'Sopra Θ_D tutti i modi sono eccitati: si ritrova Dulong-Petit.' : 'Regime intermedio: i modi di frequenza più alta si stanno "accendendo".'}</span>`;
   }
 };
 
