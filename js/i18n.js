@@ -100,7 +100,7 @@ const I18N = (() => {
     lang = l;
     try { localStorage.setItem('ssl-lang', l); } catch (e) { /* storage non disponibile */ }
     document.documentElement.lang = l;
-    document.title = l === 'en' ? 'Solid State Lab — Crystallography and Band Theory' : 'Solid State Lab — Cristallografia e Teoria delle Bande';
+    document.title = l === 'en' ? 'Solid State Physics Visualizer — Crystallography and Band Theory' : 'Solid State Physics Visualizer — Cristallografia e Teoria delle Bande';
     const md = document.querySelector('meta[name="description"]');
     if (md) {
       if (!md.__it) md.__it = md.getAttribute('content');

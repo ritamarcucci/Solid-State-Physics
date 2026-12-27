@@ -1,6 +1,6 @@
 /* generato da i18n-merge: traduzioni EN delle stringhe statiche di index.html (chiave = testo italiano normalizzato) */
 window.I18N_STATIC = {
-"Solid State Lab — Cristallografia e Teoria delle Bande": "Solid State Lab — Crystallography and Band Theory",
+"Solid State Physics Visualizer — Cristallografia e Teoria delle Bande": "Solid State Physics Visualizer — Crystallography and Band Theory",
 "Laboratorio interattivo di fisica dello stato solido: reticoli, spazio reciproco, diffrazione, Kronig-Penney, tight binding, pseudopotenziali.": "Interactive solid-state physics lab: lattices, reciprocal space, diffraction, Kronig-Penney, tight binding, pseudopotentials.",
 "7 strumenti interattivi · equazioni reali": "7 interactive tools · real equations",
 "Guarda dentro": "Look inside",

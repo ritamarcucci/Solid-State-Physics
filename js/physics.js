@@ -1,5 +1,5 @@
 /* =============================================================================
- *  physics.js — Motore fisico di "Solid State Lab"
+ *  physics.js — Motore fisico di "Solid State Physics Visualizer"
  * =============================================================================
  *  Questo file NON tocca il DOM: contiene solo costanti, dati e funzioni
  *  matematiche. È quindi testabile anche da Node (vedi module.exports in fondo).

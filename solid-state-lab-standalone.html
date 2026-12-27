@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solid State Lab — Cristallografia e Teoria delle Bande</title>
+  <title>Solid State Physics Visualizer — Cristallografia e Teoria delle Bande</title>
   <meta name="description" content="Laboratorio interattivo di fisica dello stato solido: reticoli, spazio reciproco, diffrazione, Kronig-Penney, tight binding, pseudopotenziali.">
 
   <!-- ===================================================================
@@ -29,7 +29,7 @@
        nella radice del sito, accanto alle cartelle css/ e js/) -->
   <style>
 /* =============================================================================
- *  style.css — Solid State Lab
+ *  style.css — Solid State Physics Visualizer
  * =============================================================================
  *  Logica di visibilità (SPA):
  *    .hidden           → display: none (vale per viste, tool e gruppi di controlli)
@@ -975,7 +975,7 @@ const I18N = (() => {
     lang = l;
     try { localStorage.setItem('ssl-lang', l); } catch (e) { /* storage non disponibile */ }
     document.documentElement.lang = l;
-    document.title = l === 'en' ? 'Solid State Lab — Crystallography and Band Theory' : 'Solid State Lab — Cristallografia e Teoria delle Bande';
+    document.title = l === 'en' ? 'Solid State Physics Visualizer — Crystallography and Band Theory' : 'Solid State Physics Visualizer — Cristallografia e Teoria delle Bande';
     const md = document.querySelector('meta[name="description"]');
     if (md) {
       if (!md.__it) md.__it = md.getAttribute('content');
@@ -1012,7 +1012,7 @@ const I18N = (() => {
   <script>
 /* generato da i18n-merge: traduzioni EN delle stringhe statiche di index.html (chiave = testo italiano normalizzato) */
 window.I18N_STATIC = {
-"Solid State Lab — Cristallografia e Teoria delle Bande": "Solid State Lab — Crystallography and Band Theory",
+"Solid State Physics Visualizer — Cristallografia e Teoria delle Bande": "Solid State Physics Visualizer — Crystallography and Band Theory",
 "Laboratorio interattivo di fisica dello stato solido: reticoli, spazio reciproco, diffrazione, Kronig-Penney, tight binding, pseudopotenziali.": "Interactive solid-state physics lab: lattices, reciprocal space, diffraction, Kronig-Penney, tight binding, pseudopotentials.",
 "7 strumenti interattivi · equazioni reali": "7 interactive tools · real equations",
 "Guarda dentro": "Look inside",
@@ -1960,7 +1960,7 @@ I18N.add({
 </script>
   <script>
 /* =============================================================================
- *  physics.js — Motore fisico di "Solid State Lab"
+ *  physics.js — Motore fisico di "Solid State Physics Visualizer"
  * =============================================================================
  *  Questo file NON tocca il DOM: contiene solo costanti, dati e funzioni
  *  matematiche. È quindi testabile anche da Node (vedi module.exports in fondo).
