@@ -10,6 +10,14 @@ Started as an optional task of the Solid State Physics course at Politecnico di 
 
 Plain HTML + CSS + vanilla JavaScript; Three.js, Chart.js and MathJax are loaded from CDN. No build step, no npm.
 
+## Screenshots
+
+![Real bands of silicon along L→Γ→X→W→K→Γ, with the crystal structure and the Brillouin zone](screenshots/bands-3d.webp)
+*Real bands of silicon along L→Γ→X→W→K→Γ, with the crystal structure and the Brillouin zone.*
+
+![Real ↔ reciprocal space bridge: Ewald spheres and Laue detector](screenshots/ewald-laue.webp)
+*Real ↔ reciprocal space bridge: Ewald spheres and Laue detector.*
+
 ## Modules
 
 ### 1. Crystallography
@@ -82,14 +90,6 @@ then open http://localhost:8000
 - Atomic form factors (Cromer–Mann): *International Tables for Crystallography* Vol. C, Table 6.1.1.4
 - ssσ hopping: Harrison's universal rule (η = −1.40)
 - Empty-core radii: N. W. Ashcroft, Phys. Lett. 23, 48 (1966)
-
-## Quick physics check
-
-```
-node -e "const P=require('./js/physics.js'); console.log(P.STRUCTURES.fcc.apfIdeal)"
-```
-
-Prints the ideal packing fraction of the FCC structure (about 0.74).
 
 ## Author
 

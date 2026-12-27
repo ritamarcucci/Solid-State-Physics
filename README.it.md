@@ -10,6 +10,14 @@ Nato come attività facoltativa del corso di Fisica dello Stato Solido al Polite
 
 HTML + CSS + JavaScript vanilla; Three.js, Chart.js e MathJax caricati da CDN. Nessun build, nessun npm.
 
+## Schermate
+
+![Bande reali del silicio lungo L→Γ→X→W→K→Γ, con struttura cristallina e zona di Brillouin](screenshots/bands-3d.webp)
+*Bande reali del silicio lungo L→Γ→X→W→K→Γ, con struttura cristallina e zona di Brillouin.*
+
+![Ponte spazio reale ↔ reciproco: sfere di Ewald e rivelatore di Laue](screenshots/ewald-laue.webp)
+*Ponte spazio reale ↔ reciproco: sfere di Ewald e rivelatore di Laue.*
+
 ## Moduli
 
 ### 1. Cristallografia
@@ -82,14 +90,6 @@ poi apri http://localhost:8000
 - Fattori di forma atomici (Cromer-Mann): *International Tables for Crystallography* Vol. C, Tab. 6.1.1.4
 - Hopping ssσ: regola universale di Harrison (η = −1.40)
 - Raggi di empty core: N. W. Ashcroft, Phys. Lett. 23, 48 (1966)
-
-## Test rapido della fisica
-
-```
-node -e "const P=require('./js/physics.js'); console.log(P.STRUCTURES.fcc.apfIdeal)"
-```
-
-Stampa il fattore di impacchettamento ideale della struttura FCC (circa 0.74).
 
 ## Autrice
 
