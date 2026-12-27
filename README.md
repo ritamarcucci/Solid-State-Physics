@@ -1,4 +1,4 @@
-# Solid State Lab
+# Solid State Physics Visualizer
 
 🇮🇹 [Leggi in italiano](README.it.md)
 
