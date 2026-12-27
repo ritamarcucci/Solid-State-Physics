@@ -94,3 +94,5 @@ Prints the ideal packing fraction of the FCC structure (about 0.74).
 ## Author
 
 Rita Marcucci, Physical Engineering student at Politecnico di Torino.
+
+License: [MIT](LICENSE)

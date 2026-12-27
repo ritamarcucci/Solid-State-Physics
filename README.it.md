@@ -94,3 +94,5 @@ Stampa il fattore di impacchettamento ideale della struttura FCC (circa 0.74).
 ## Autrice
 
 Rita Marcucci, studentessa di Ingegneria Fisica al Politecnico di Torino.
+
+Licenza: [MIT](LICENSE)
