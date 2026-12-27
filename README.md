@@ -1,4 +1,4 @@
-# Solid State Lab
+# Solid State Physics Visualizer
 
 Interactive web lab for solid-state physics: crystallography, X-ray diffraction, band theory and lattice vibrations, with 3D visualizations and adjustable parameters. Bilingual (Italian / English).
 
